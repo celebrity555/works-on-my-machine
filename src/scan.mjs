@@ -1,4 +1,4 @@
-import { cpSync, lstatSync, mkdtempSync, readlinkSync, realpathSync, rmSync } from 'node:fs';
+import { cpSync, lstatSync, mkdtempSync, readdirSync, readlinkSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { run } from './runner.mjs';
@@ -46,7 +46,15 @@ export async function scan({
     signal?.throwIfAborted();
     const cwd = join(root, 'project' + suffix);
     try {
-      cpSync(seed, cwd, { recursive: true, verbatimSymlinks: true });
+      // Keep recursive copy destinations ASCII under the temp root. Rename
+      // only the completed copy, then verify the actual directory entry.
+      const stage = join(root, 'stage');
+      cpSync(seed, stage, { recursive: true, verbatimSymlinks: true });
+      renameSync(stage, cwd);
+      const expected = basename(cwd).normalize('NFC');
+      if (!readdirSync(root).some(name => name.normalize('NFC') === expected)) {
+        throw new Error('Could not create test directory ' + expected);
+      }
       report.runs++;
       return await run(command, cwd, timeout, signal);
     } finally {
