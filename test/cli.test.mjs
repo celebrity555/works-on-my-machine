@@ -93,3 +93,14 @@ test('a timeout during reduction stops the search', t => {
   assert.equal(r.result, 'timeout');
   assert.equal(r.runs, 4);
 });
+test('child sees the exact Unicode working directory and relative files', t => {
+  const dir = project(t, `
+    const { basename } = require('node:path');
+    const name = basename(process.cwd());
+    if (!['project', 'project中文🎄'].includes(name)) process.exit(1);
+    if (!require('node:fs').existsSync('./main.cjs')) process.exit(2);
+    if (name === 'project中文🎄') throw Error('ERR_UNICODE_REACHED');
+  `);
+  const report = check(dir, 1, '--no-shrink', '--case', '中文🎄');
+  assert.equal(report.rows[1].signature, '1:ERR_UNICODE_REACHED');
+});

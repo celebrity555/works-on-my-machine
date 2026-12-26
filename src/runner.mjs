@@ -17,6 +17,20 @@ function invocation([bin, ...args]) {
   return [bin, args];
 }
 
+function launch(bin, args, cwd, options) {
+  if (!windows) return spawn(bin, args, { ...options, cwd });
+  // Some Windows runtimes report ENOENT with an explicit Unicode cwd.
+  // Inherit it instead. Keep the change synchronous and restore it even
+  // when spawn throws. This CLI runs one command at a time.
+  const original = process.cwd();
+  try {
+    process.chdir(cwd);
+    return spawn(bin, args, options);
+  } finally {
+    process.chdir(original);
+  }
+}
+
 function terminate(child) {
   if (!child.pid) return;
   if (windows) {
@@ -31,8 +45,8 @@ export function run(command, cwd, timeout, signal) {
   signal?.throwIfAborted();
   const [bin, args] = invocation(command);
   return new Promise((resolve, reject) => {
-    const child = spawn(bin, args, {
-      cwd, shell: false, windowsHide: true, detached: !windows,
+    const child = launch(bin, args, cwd, {
+      shell: false, windowsHide: true, detached: !windows,
       env: { ...process.env, PWD: cwd, INIT_CWD: cwd, WOMM_RUNNING: '1' },
       stdio: ['ignore', 'pipe', 'pipe'],
     });
