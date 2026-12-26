@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>是谁弄丢了插件？ · Works On My Machine</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#122938;background:#f4f6f5;font:15px/1.65 system-ui,"Microsoft YaHei",sans-serif}
+main{max-width:840px;margin:auto;padding:26px 20px 42px}header,footer,.tools,.brand{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header,footer{font:12px ui-monospace,monospace;color:#526875}.brand{color:#102f43;font-size:14px;font-weight:700}.logo{display:inline-grid;place-items:center;color:#baf1bc;background:#123648;border-radius:7px;width:32px;height:32px}
+article{background:#102f43;color:white;margin:22px 0;padding:clamp(20px,5vw,40px);border-radius:18px}
+.over{font:600 12px ui-monospace,monospace;letter-spacing:1.3px;color:#9fdfcc}h1{font-size:clamp(24px,5vw,36px);margin:12px 0 8px;line-height:1.35}p{margin:8px 0}article p{color:#d7e3e8}code,pre,td:first-child,.mono{font-family:ui-monospace,Consolas,monospace}
+pre{background:#071e2e;color:#f1f8fb;white-space:pre-wrap;overflow-wrap:anywhere;margin:20px 0;padding:14px;border-radius:9px;font-size:15px}
+.guess{display:flex;gap:9px;flex-wrap:wrap}button{font:inherit;font-size:14px;cursor:pointer;border-radius:8px;padding:7px 13px;background:transparent;color:inherit;border:1px solid #6b8899}button:hover{border-color:#93e8cc}button[aria-pressed=true]{background:#b6f1d6;color:#102f43;border-color:transparent}button:focus-visible{outline:3px solid #d88932;outline-offset:3px}
+#feedback{color:#b6f1d6;margin-top:16px;font-size:14px}section{border:1px solid #dae4e3;border-radius:16px;background:white;overflow:hidden}h2{margin:0;font-size:18px}.tools{padding:18px 22px}.tools button{border-color:#c9d8d8;color:#335966;font-size:13px}
+table{width:100%;table-layout:fixed;border-collapse:collapse}th,td{font-size:14px;text-align:center;padding:10px 4px;border-top:1px solid #e7edec}th{font-size:13px;color:#57707b;font-weight:500;background:#f7fafa}td{color:#047056}td:first-child,th:first-child{width:58%;text-align:left;padding-left:22px;color:#1a3544;overflow-wrap:anywhere}tr.fail{background:#fff8f2}.bad{color:#b33419;font-weight:bold}mark{background:#ffd8a9;color:#91331b;font-weight:bold;border-radius:3px;padding:0 2px}
+aside{margin:24px 2px;font-size:14px;color:#385360}aside code{color:#103649;background:#e2e9e9;border-radius:4px;padding:2px 4px;overflow-wrap:anywhere}footer{border-top:1px solid #d8e1e1;padding-top:16px}
+@media(max-width:530px){main{padding:18px 12px 30px}header,footer{font-size:11px}.brand{font-size:13px}td,th{font-size:12px}td:first-child,th:first-child{padding-left:12px;width:54%}.tools{padding:14px 12px}h2{font-size:16px}button{padding:7px 10px}pre{font-size:13px}.guess{gap:6px}}
+@media print{.guess,button,#feedback{display:none}article{background:white;color:#102f43;border:1px solid #ccc}article p,.over{color:inherit}}
+</style>
+<main>
+<header><div class="brand"><span class="logo">&gt;_</span>Works On My Machine</div><span>v0.1.0 &nbsp; / &nbsp; {{runtime}}</span></header>
+<article>
+<div class="over">01 &nbsp; / &nbsp; 路径兼容性实验</div>
+<h1>换了个文件夹，插件就丢了？</h1>
+<p>同一个加载器，在普通目录里能运行。换成下面这个名字，就报“找不到模块”。你觉得哪里出了问题？</p>
+<pre>project中文 练习 #1 (副本)🎄/plugin.mjs</pre>
+<div class="guess" role="group" aria-label="猜测触发条件">
+<button data-reply="保留中文、去掉井号，程序照常运行。">中文</button>
+<button data-reply="有空格的 project test 也顺利通过了。">空格</button>
+<button data-reply="猜中了。只保留 # 就能复现，去掉它，其他字符都可以保留。">井号 #</button>
+<button data-reply="project🎄 测试通过，表情符号没有导致这次故障。">表情 🎄</button>
+</div>
+<div id="feedback" aria-live="polite">选一个试试，或直接查看下方实测记录。</div>
+</article>
+<section>
+<div class="tools"><h2>通过数 &nbsp; 8/11 → 11/11</h2><button id="filter" aria-pressed="false">只看失败的 3 项</button></div>
+<table><thead><tr><th>测试目录</th><th>修复前</th><th>修复后</th></tr></thead><tbody>{{rows}}</tbody></table>
+</section>
+<aside>
+<h2>为什么是井号？</h2>
+<p>示例加载器直接拼接文件 URL。浏览器和 Node.js 都把 <code>#</code> 后面的内容当作片段，文件路径因此被截断。工具逐字删减目录名，直到 <code>project#</code> 仍能复现 <code>ERR_MODULE_NOT_FOUND</code>。</p>
+<p>修复时用 <code>pathToFileURL</code> 转换完整路径，井号会被编码成 <code>%23</code>。再跑一遍，原先失败的三个目录都通过了。</p>
+</aside>
+<footer><span>本地示例实测 · 含复测与缩减，共 {{runs}} 次运行</span><span>离线报告 · 无网络请求</span></footer>
+</main>
+<script>
+const buttons=document.querySelectorAll('.guess button');
+buttons.forEach(b=>b.onclick=()=>{
+  buttons.forEach(x=>x.setAttribute('aria-pressed',String(b===x)));
+  document.getElementById('feedback').textContent=b.dataset.reply;
+});
+const filter=document.getElementById('filter');
+filter.onclick=()=>{
+  const state=filter.getAttribute('aria-pressed')!=='true';
+  filter.setAttribute('aria-pressed',String(state));
+  filter.textContent=state?'查看全部 11 项':'只看失败的 3 项';
+  document.querySelectorAll('tr.pass').forEach(row=>row.hidden=state);
+};
+</script>
+</html>

@@ -1,0 +1,17 @@
+{
+  "name": "works-on-my-machine-local",
+  "version": "0.1.0",
+  "description": "Test a command in renamed project copies and shrink failing directory names.",
+  "private": true,
+  "license": "MIT",
+  "type": "module",
+  "bin": { "womm": "./bin/womm.mjs" },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node bin/womm.mjs demo",
+    "demo:fixed": "node bin/womm.mjs demo --fixed",
+    "report": "node scripts/report.mjs"
+  },
+  "files": ["bin", "src", "fixtures", "scripts", "README.zh-CN.md"]
+}
